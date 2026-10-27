@@ -63,6 +63,7 @@ import { db, SharedDataError } from "./storage/shared";
 import { legacyDb } from "./storage/database";
 import { demoData } from "./demo/data";
 import PaymentImport from "./features/import/PaymentImport";
+import CsvImport from "./features/import/CsvImport";
 import PaymentsPanel from "./features/import/PaymentsPanel";
 import { monthlySpending } from "./domain/payments";
 
@@ -288,6 +289,7 @@ export default function App() {
     [confirm, setConfirm] = useState<Confirmation>(null),
     [backup, setBackup] = useState<Backup | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [csvOpen, setCsvOpen] = useState(false);
   const [legacyData, setLegacyData] = useState<Data | null>(null);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [month, setMonth] = useState(today().slice(0, 7));
@@ -368,6 +370,7 @@ export default function App() {
         saving.current ||
         modal ||
         importOpen ||
+        csvOpen ||
         confirm ||
         backup ||
         page === "Projections" ||
@@ -404,7 +407,7 @@ export default function App() {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [modal, importOpen, confirm, backup, page, storageReady]);
+  }, [modal, importOpen, csvOpen, confirm, backup, page, storageReady]);
   const attempt = async (action: () => Promise<void>) => {
     try {
       await action();
@@ -571,7 +574,11 @@ export default function App() {
           date: fvalue(f, "date"),
           description: fvalue(f, "description"),
           amount: moneyInput(fvalue(f, "amount")),
-          direction: fvalue(f, "direction") as "debit" | "credit",
+          direction: (fvalue(f, "direction") === "refund"
+            ? "credit"
+            : fvalue(f, "direction")) as "debit" | "credit",
+          refund:
+            fvalue(f, "direction") === "refund" ? (true as const) : undefined,
           categoryId: fvalue(f, "category"),
         };
         next.payments = next.payments.map((p) =>
@@ -840,7 +847,9 @@ export default function App() {
           </span>
           <button
             className="text-btn"
-            disabled={busy || !!modal || importOpen || !!backup || !!confirm}
+            disabled={
+              busy || !!modal || importOpen || csvOpen || !!backup || !!confirm
+            }
             onClick={() =>
               attempt(async () => {
                 setData(await db.read());
@@ -1157,7 +1166,7 @@ export default function App() {
                   <div>
                     <h2>Monthly category totals</h2>
                     <p className="muted small">
-                      Manual totals or outgoing payment sums, one per category.
+                      Manual totals or expenses minus refunds, one per category.
                       Manual totals take priority.
                     </p>
                   </div>
@@ -1248,7 +1257,7 @@ export default function App() {
                                         onClick={() =>
                                           remove(
                                             "Delete monthly cost?",
-                                            "This removes the manual total. Any outgoing payments recorded for this category and month will then determine its total.",
+                                            "This removes the manual total. Recorded expenses minus refunds for this category and month will then determine its total.",
                                             async () => {
                                               await write(
                                                 {
@@ -1296,6 +1305,7 @@ export default function App() {
                   month={month}
                   busy={busy}
                   onImport={() => setImportOpen(true)}
+                  onCsvImport={() => setCsvOpen(true)}
                   onEdit={(id) => setModal({ kind: "payment", id })}
                   onDelete={(payment) =>
                     remove(
@@ -2114,6 +2124,24 @@ export default function App() {
           }}
         />
       )}
+      {csvOpen && (
+        <CsvImport
+          data={data}
+          busy={busy}
+          onClose={() => setCsvOpen(false)}
+          onSave={async (next) => {
+            await write(
+              next,
+              "Selected CSV records imported into the shared household.",
+            );
+            const oldIds = new Set(data.payments.map((p) => p.id));
+            const last = next.payments
+              .filter((p) => !oldIds.has(p.id))
+              .sort((a, b) => b.date.localeCompare(a.date))[0];
+            if (last) setMonth(last.date.slice(0, 7));
+          }}
+        />
+      )}
       {modal && (
         <ModalFrame
           title={
@@ -2235,10 +2263,17 @@ export default function App() {
                 <Field label="Direction">
                   <select
                     name="direction"
-                    defaultValue={editingPayment.direction}
+                    defaultValue={
+                      editingPayment.refund
+                        ? "refund"
+                        : editingPayment.direction
+                    }
                   >
                     <option value="debit">Outgoing</option>
                     <option value="credit">Incoming</option>
+                    <option value="refund">
+                      Refund · reduces category spending
+                    </option>
                   </select>
                 </Field>
                 <Field label="Payment category">

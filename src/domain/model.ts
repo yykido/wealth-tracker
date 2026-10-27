@@ -20,6 +20,8 @@ export type Payment = {
   direction: "debit" | "credit";
   categoryId: string;
   importBatchId?: string;
+  refund?: true;
+  sourceKey?: string;
 };
 export type Snapshot = {
   id: string;
@@ -35,6 +37,7 @@ export type CashFlow = {
   amount: number;
   kind: "contribution" | "withdrawal" | "transfer-in" | "transfer-out";
   pairId?: string;
+  sourceKey?: string;
 };
 export type Scenario = {
   id: string;

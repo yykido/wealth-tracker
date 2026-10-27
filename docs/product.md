@@ -1,6 +1,6 @@
 # Product requirements
 
-Last updated: 2026-10-25
+Last updated: 2026-10-27
 
 ## Purpose
 
@@ -24,7 +24,10 @@ Give an invited household a consistent view of spending, recorded assets, and hy
 - Review dates, positive amounts, outgoing/incoming direction, optional descriptions, and category suggestions. Allow corrections, deselection, and adding missed rows.
 - Leave incoming, unsigned, ambiguous, and transfer-like rows unselected by default. Require explicit review of possible duplicates.
 - A manual category/month total takes priority over outgoing payment sums. Never add both. Require a choice before replacing an overlapping manual total, and show that a partial screenshot can understate a full month.
-- Incoming payments are stored but excluded from spending. Editing and deleting recorded payments update calculated totals.
+- Refunds reduce spending in their assigned category in the refund month; other incoming payments are excluded. Editing and deleting recorded payments update calculated totals.
+- Import multiple German card activity or Trade Republic transaction CSVs after downloading a backup. Parse files on-device and review every record before additive confirmation. Support up to 10 files, 500 records and 5 MB total.
+- Start statement repayments, transfers, trades, rewards and unknown types excluded. Explicitly choose contributions and their receiving accounts. Keep internal transfers paired under Accounts. Do not infer balances or market values from transactions.
+- Flag repeated source identifiers and possible date/description/amount/direction matches, including earlier screenshot records. Require explicit duplicate overrides and manual-total conflict choices. Malformed files and failed saves leave existing data intact.
 - Expenses describe spending; they do not automatically change asset snapshots.
 
 ## Assets and cash flows
@@ -48,7 +51,7 @@ Give an invited household a consistent view of spending, recorded assets, and hy
 - Keep existing browser-only IndexedDB records intact. After authorized sign-in, offer a separate browser-only backup or a migration preview.
 - Do not upload prior browser records automatically. Preview counts and require explicit confirmation before replacing shared data.
 - Export all supported collections and settings as a versioned JSON backup.
-- Restore version 1 and 2 backups after complete validation. Reject invalid or unsupported files without modifying current records.
+- Export version 3 backups including refund flags and hashed import identifiers. Restore versions 1, 2 and 3 after complete validation. Reject invalid or unsupported files without modifying current records.
 - Restore replaces the shared household atomically; merging is outside scope. Offer a backup of current records before replacement.
 - Clearing browser data does not delete centrally stored records. A backup recovers only its exported state.
 - JSON backups are readable and unencrypted and must be kept private outside the repository.
@@ -68,7 +71,7 @@ Give an invited household a consistent view of spending, recorded assets, and hy
 
 - Public access to financial records, view-only member roles, and multiple independent households.
 - Spring Boot, an always-on personal machine, tunnels, or a separate hosted backend provider.
-- Brokerage APIs, trade execution, live price feeds, CSV/Excel imports, or PDF extraction.
+- Brokerage APIs, trade execution, live price feeds, investment trade ledgers, other CSV formats, Excel imports, or PDF extraction.
 - Multi-currency conversion, tax filing, investment recommendations, and probabilistic forecasts.
 
 ## Acceptance criteria

@@ -16,7 +16,7 @@ Restore, deletion, and loading examples change the shared household for everyone
 
 On the same browser and Site origin, the app detects the earlier IndexedDB records after authorized sign-in. It does not upload or remove them automatically. Use **Export browser-only backup** to preserve a copy, or **Review browser migration** to inspect and explicitly confirm replacing the shared household.
 
-You can also restore an existing JSON backup through **Data & backup**. Versions 1 and 2 remain supported. Restore replaces shared records rather than merging them, and affects all members. Plain JSON backups are readable and unencrypted; keep them private, outside this repository.
+You can also restore an existing JSON backup through **Data & backup**. New exports use version 3; versions 1 and 2 remain supported. Restore replaces shared records rather than merging them, and affects all members. Plain JSON backups are readable and unencrypted; keep them private, outside this repository.
 
 ## Run locally
 
@@ -62,7 +62,17 @@ Open **Expenses → Import screenshot**. Choose a PNG, JPEG, or WebP image up to
 
 Original images and raw OCR text remain on the device. OCR assets are served from the same Site; only confirmed structured payment records are saved to shared storage. Incoming, unsigned, ambiguous, and transfer-like rows are not selected automatically. Possible duplicates require review. Clear screenshots work best; arbitrary layouts and blurry photos may need corrections.
 
-Manual category/month totals override payment sums. Overlapping imports require a choice to keep a manual total or replace it with all recorded outgoing payments for that group. A partial screenshot can understate a full month's costs when replacing a manual total.
+Manual category/month totals override payment sums. Overlapping imports require a choice to keep a manual total or replace it with all recorded expenses minus refunds for that group. A partial import can understate a full month's costs when replacing a manual total.
+
+## CSV import
+
+Open **Expenses → Import CSV**, download a backup, then choose one or more files. The browser recognizes German card activity (`Datum`, `Beschreibung`, `Betrag`; day/month/year and decimal commas) and Trade Republic transactions (`date`, `type`, `amount`, `currency`, `transaction_id`; ISO dates and decimal points). Quoted fields, UTF-8/BOM, Windows-1252, commas and semicolons are supported. Each import is limited to 10 files, 500 records and 5 MB total. Malformed files reject the whole preview; nothing is partially saved.
+
+Review dates, amounts, optional descriptions, categories, treatment, selection and possible duplicates. Card charges are expenses; merchant refunds reduce the assigned category's spending in the refund month. Other incoming money is excluded from spending. Statement repayments, trades, transfers, rewards and unknown types start excluded. Non-EUR records cannot be imported. To record a contribution, explicitly choose that treatment and an existing receiving account. Transfers between tracked accounts remain a paired manual operation under Accounts. Trade imports do not create a holdings ledger or infer current market values; enter dated balances separately.
+
+Confirmation adds selected records to the shared household using the usual revision check. Overlapping manual category totals require a keep/replace decision. Duplicates are flagged using hashed source identifiers and date/description/amount/direction, including matches against earlier screenshot imports. Legitimate identical transactions require explicit confirmation. Duplicate detection is a review aid, not proof that differently named transactions are distinct.
+
+Original files and unsaved rows stay on the device. Confirmed records retain only necessary data and hashed identifiers for repeat detection; cardholder fields, account numbers and counterparties' IBAN columns are not stored. IBAN-shaped strings are removed from imported descriptions. Inspect optional descriptions for any other personal information before confirming. CSV import adds records; JSON backup restore replaces them.
 
 ## Development and deployment
 

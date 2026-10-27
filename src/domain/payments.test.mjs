@@ -139,7 +139,7 @@ describe("payment backup compatibility", () => {
     legacy.schemaVersion = 1;
     delete legacy.data.payments;
     const restored = parseBackup(JSON.stringify(legacy));
-    assert.equal(restored.schemaVersion, 2);
+    assert.equal(restored.schemaVersion, 3);
     assert.deepEqual(restored.data.payments, []);
   });
   it("rejects a version 2 backup missing payments or containing invalid payment references", () => {

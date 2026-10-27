@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-10-25
+Last updated: 2026-10-27
 
 ## Current stack
 
@@ -33,7 +33,7 @@ Writes are atomic batches: ensure an empty metadata row exists, compare-and-incr
 
 The existing Data structure remains the validated interchange format: accounts, categories, monthly expense totals, individual payments, asset snapshots, cash flows, scenarios, and settings. Monetary records use safe integer cents. Returns are effective annual rates with month-end contributions. Assumptions remain separate from actual balances.
 
-Manual category/month totals take priority over outgoing payment sums. Incoming payments are excluded from spending. Individual payment descriptions can be blank. Duplicate warnings use date, normalized description, amount, and direction, and allow explicit exceptions. Brokerage cash and investment values are distinct; transfers are not household investment gains.
+Manual category/month totals take priority over expenses minus explicit refunds. Other incoming payments are excluded from spending. Individual payment descriptions can be blank. Duplicate warnings use source hashes and date, normalized description, amount, and direction, and allow explicit exceptions. Brokerage cash and investment values are distinct; transfers are not household investment gains.
 
 ## Screenshot privacy
 
@@ -43,7 +43,13 @@ Tesseract.js, workers, WASM variants, and English/German model assets are self-h
 
 Opening the shared app never automatically uploads or erases prior IndexedDB records. After an authorized load, the client detects them and offers a browser-only export or a migration preview. The normal backup preview, explicit shared-replacement warning, and revision-checked API write handle migration. The original browser records remain intact.
 
-Version 2 JSON backups include all domain collections; version 1 backups migrate with empty payments. Restoring replaces shared records for every member after validation and confirmation. Merge is outside scope. Exported JSON is unencrypted. Clearing browser storage does not delete D1 records. A backup recovers only the state at export.
+Version 3 JSON backups include optional refund flags and SHA-256 source identifiers on imported payments/cash flows. Versions 1 and 2 remain supported; version 1 migrates with empty payments. Restoring replaces shared records for every member after validation and confirmation. Backup merge is outside scope. Exported JSON is unencrypted. Clearing browser storage does not delete D1 records. A backup recovers only the state at export.
+
+## CSV imports
+
+`src/domain/csv.ts` parses bounded CSVs in the browser, recognizes German card and Trade Republic exports, classifies rows, hashes source identifiers, and prepares additive imports. `CsvImport.tsx` provides backup download, multiple-file selection, review, corrections, duplicate overrides and manual-total choices. No file upload endpoint or raw-file storage is used. An unsupported/malformed file aborts the complete preview. Contribution rows require an existing receiving account; excluded trades and transfers never become expenses automatically. Non-EUR rows are blocked.
+
+Payment refunds are incoming records with `refund: true`. Monthly spending and overlap previews sum debits minus explicit refunds; other credits remain excluded. Manual totals still take priority. Refund-only months can have negative net spending. Source hashes detect repeated identifiers even if a description is changed; semantic comparison also catches earlier screenshot imports. Account holder/number and IBAN columns are discarded; descriptions are scrubbed for IBAN-shaped strings and remain reviewable. Commit only fictional test fixtures.
 
 ## Local development and release
 

@@ -1602,6 +1602,92 @@ dialog::backdrop {
 .import-dialog {
   width: min(1220px, calc(100vw - 32px));
 }
+.csv-step {
+  border-top: 1px solid #eee;
+  padding: 20px 0;
+}
+.csv-source-controls > summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 12px;
+}
+.csv-step h3 {
+  margin-bottom: 8px;
+}
+.csv-step .btn {
+  margin-top: 12px;
+}
+.csv-file-label {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.csv-table {
+  max-height: 52vh;
+  overflow: auto;
+  margin-top: 18px;
+}
+.csv-table table {
+  min-width: 1040px;
+}
+.csv-table th {
+  position: sticky;
+  top: 0;
+  background: #f8f8f4;
+  z-index: 1;
+}
+.csv-table td {
+  vertical-align: top;
+  white-space: normal;
+}
+.csv-table input:not([type="checkbox"]),
+.csv-table select {
+  width: 100%;
+  min-width: 100px;
+  padding: 9px;
+  border: 1px solid #d9d9d0;
+  border-radius: 7px;
+  background: white;
+  font: inherit;
+  font-size: 12px;
+}
+.csv-table td:nth-child(3) {
+  min-width: 240px;
+}
+.csv-table td:nth-child(4) {
+  width: 110px;
+}
+.csv-source {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.csv-table p {
+  margin: 9px 0;
+}
+@media (max-width: 600px) {
+  .csv-dialog .import-shell {
+    padding: 18px;
+  }
+  .csv-table input:not([type="checkbox"]),
+  .csv-table select {
+    font-size: 16px;
+  }
+  .csv-dialog .import-actions {
+    flex-wrap: wrap;
+  }
+  .csv-dialog .import-actions > div {
+    width: 100%;
+  }
+  #recorded-payments .section-top {
+    flex-wrap: wrap;
+  }
+  #recorded-payments .row-actions {
+    flex-wrap: wrap;
+  }
+}
 .import-shell {
   padding: 30px;
 }

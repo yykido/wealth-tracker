@@ -5,6 +5,7 @@ export default function PaymentsPanel({
   month,
   busy,
   onImport,
+  onCsvImport,
   onEdit,
   onDelete,
 }: {
@@ -12,6 +13,7 @@ export default function PaymentsPanel({
   month: string;
   busy: boolean;
   onImport: () => void;
+  onCsvImport: () => void;
   onEdit: (id: string) => void;
   onDelete: (p: Payment) => void;
 }) {
@@ -24,14 +26,23 @@ export default function PaymentsPanel({
         <div>
           <h2>Recorded payments</h2>
           <p className="small muted">
-            {payments.length} records this month · incoming money is excluded
-            from spending.
+            {payments.length} records this month · refunds reduce spending;
+            other incoming money is excluded.
           </p>
         </div>
-        <button className="btn secondary" disabled={busy} onClick={onImport}>
-          <ScanLine size={16} />
-          Import screenshot
-        </button>
+        <div className="row-actions">
+          <button
+            className="btn secondary"
+            disabled={busy}
+            onClick={onCsvImport}
+          >
+            Import CSV
+          </button>
+          <button className="btn secondary" disabled={busy} onClick={onImport}>
+            <ScanLine size={16} />
+            Import screenshot
+          </button>
+        </div>
       </div>
       {payments.length ? (
         <div className="table-wrap">
@@ -65,11 +76,15 @@ export default function PaymentsPanel({
                       {data.categories.find((c) => c.id === p.categoryId)?.name}
                     </td>
                     <td className="muted small">
-                      {p.direction === "credit"
-                        ? "Incoming · excluded"
-                        : manual
-                          ? "Manual total takes priority"
-                          : "Included in category total"}
+                      {p.refund
+                        ? manual
+                          ? "Refund · manual total takes priority"
+                          : "Refund · reduces category total"
+                        : p.direction === "credit"
+                          ? "Incoming · excluded"
+                          : manual
+                            ? "Manual total takes priority"
+                            : "Included in category total"}
                     </td>
                     <td className="right">
                       {p.direction === "credit" ? "+" : "−"}

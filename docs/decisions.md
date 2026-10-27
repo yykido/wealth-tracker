@@ -30,7 +30,7 @@ Status: accepted; narrowed to manual entry for the first version.
 
 Start with monthly expense totals per category and dated account snapshots. Preserve previous snapshot dates, and edit rather than duplicate a total for the same month/category or account/date. Track cash flows separately when available.
 
-Transaction-level screenshot import is now accepted under D012. CSV imports and brokerage integrations remain later enhancements. This keeps the initial tracker small and avoids import-format complexity.
+Transaction-level screenshot import is accepted under D012. Reviewed CSV import is accepted under D014 below. Brokerage integrations remain outside scope.
 
 ## D005: GitHub contains code, not personal data
 
@@ -85,7 +85,7 @@ Consequence: invalid or failed restores preserve existing records. Merge is outs
 ## Open decisions
 
 - Future changes to dependency versions and interface details.
-- CSV formats and transaction-level tracking, after the first manual release.
+- Additional CSV formats beyond German card activity and Trade Republic exports.
 - Individual investment holdings, if account-level snapshots prove insufficient.
 - Whether future shared family use warrants synchronization and authentication.
 
@@ -112,3 +112,11 @@ Status: accepted; supersedes the browser-only persistence and sharing limitation
 The user wants consistent data across devices and invited accounts. Every invited account may edit, but only the owner is admitted initially; additional accounts will be added later. Keep the private Sites audience and add a server-side runtime email allowlist. Authenticate and authorize every API read/write. Store one shared household in Sites-managed D1 with transactional revision checks, preserving the existing data format and interface.
 
 Do not upload browser records automatically. Offer a reviewed migration or JSON restore, with explicit warnings that replacement and deletion affect all members. Original screenshots and raw OCR text remain device-local. Adding a member later requires both Sites visitor access and an update to the server-only allowlist; Sites source editing access is separate.
+
+## D014: Reviewed additive CSV imports and explicit refunds
+
+Status: accepted.
+
+Support the supplied German card activity and Trade Republic CSV layouts, with browser-side parsing, backup download before file selection, and a multi-file review screen. Save selected records additively through the existing revision-checked shared API. Exclude statement repayments, transfers, trades, rewards and unknown types by default. Allow explicit contributions to existing receiving accounts; retain paired internal transfers as a manual Accounts workflow. Do not derive current market values or an investment ledger from transaction exports.
+
+Store refunds explicitly as incoming payments that reduce category spending in the refund month. Other credits do not reduce costs. Manual category totals still require keep/replace choices. Export backup version 3 with refund flags and SHA-256 source identifiers; continue restoring versions 1 and 2. Keep raw files, account identifiers and personal test data out of source control and storage. Flag possible duplicates using source hashes and semantic payment matches, requiring explicit overrides for legitimate repetitions.

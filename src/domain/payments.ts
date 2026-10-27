@@ -17,6 +17,8 @@ export type ReviewRow = {
   category: string;
   allowDuplicate: boolean;
   note: string;
+  refund?: true;
+  sourceKey?: string;
 };
 export type ConflictChoice = "keep-manual" | "use-payments";
 export const paymentKey = (
@@ -38,21 +40,25 @@ export function monthlySpending(data: Data, month: string) {
         (p) =>
           p.date.slice(0, 7) === month &&
           p.categoryId === category.id &&
-          p.direction === "debit",
+          (p.direction === "debit" || p.refund),
       );
       return {
         id: manual?.id ?? `payments-${category.id}`,
-        note: manual?.note ?? `${payments.length} outgoing payment(s)`,
+        note: manual?.note ?? `${payments.length} expense / refund record(s)`,
         categoryId: category.id,
         amount:
-          manual?.amount ?? payments.reduce((sum, p) => sum + p.amount, 0),
+          manual?.amount ??
+          payments.reduce((sum, p) => sum + spendingAmount(p), 0),
         manual,
         paymentCount: payments.length,
-        paymentAmount: payments.reduce((sum, p) => sum + p.amount, 0),
+        paymentAmount: payments.reduce((sum, p) => sum + spendingAmount(p), 0),
       };
     })
     .filter((x) => x.manual || x.paymentCount);
 }
+export const spendingAmount = (
+  p: Pick<Payment, "amount" | "direction" | "refund">,
+) => (p.direction === "debit" ? p.amount : p.refund ? -p.amount : 0);
 export function suggestCategory(description: string): string {
   const rules: [RegExp, string][] = [
     [
@@ -86,6 +92,8 @@ export function rowProblems(row: ReviewRow): string[] {
   }
   if (!["debit", "credit"].includes(row.direction))
     issues.push("Choose outgoing or incoming.");
+  if (row.refund && row.direction !== "credit")
+    issues.push("A refund must be incoming.");
   if (!row.category.trim() || row.category.trim().length > 60)
     issues.push("Set a category (up to 60 characters).");
   return issues;
@@ -100,16 +108,25 @@ export function rowPayment(row: ReviewRow): Payment {
     amount: moneyInput(row.amount),
     direction: row.direction as "debit" | "credit",
     categoryId: "",
+    ...(row.refund ? { refund: true as const } : {}),
+    ...(row.sourceKey ? { sourceKey: row.sourceKey } : {}),
   };
 }
 export function duplicateIds(rows: ReviewRow[], data: Data): Set<string> {
   const seen = new Set(data.payments.map(paymentKey)),
+    sources = new Set(
+      data.payments.flatMap((p) => (p.sourceKey ? [p.sourceKey] : [])),
+    ),
     ids = new Set<string>();
   for (const row of rows) {
     if (rowProblems(row).length) continue;
     const key = paymentKey(rowPayment(row));
-    if (seen.has(key)) ids.add(row.id);
-    if (row.selected) seen.add(key);
+    if (seen.has(key) || (row.sourceKey && sources.has(row.sourceKey)))
+      ids.add(row.id);
+    if (row.selected) {
+      seen.add(key);
+      if (row.sourceKey) sources.add(row.sourceKey);
+    }
   }
   return ids;
 }
@@ -124,7 +141,9 @@ export function importConflicts(rows: ReviewRow[], data: Data) {
       paymentAmount: number;
     }
   >();
-  for (const row of rows.filter((r) => r.selected && r.direction === "debit")) {
+  for (const row of rows.filter(
+    (r) => r.selected && (r.direction === "debit" || r.refund),
+  )) {
     const category = data.categories.find(
       (c) => c.name.trim().toLowerCase() === row.category.trim().toLowerCase(),
     );
@@ -135,7 +154,7 @@ export function importConflicts(rows: ReviewRow[], data: Data) {
     const key = categoryKey(manual.month, row.category);
     let amount = 0;
     try {
-      amount = moneyInput(row.amount);
+      amount = moneyInput(row.amount) * (row.refund ? -1 : 1);
     } catch {}
     const existing = groups.get(key);
     if (existing) existing.paymentAmount += amount;
@@ -151,10 +170,10 @@ export function importConflicts(rows: ReviewRow[], data: Data) {
             .filter(
               (p) =>
                 p.categoryId === category!.id &&
-                p.direction === "debit" &&
+                (p.direction === "debit" || p.refund) &&
                 p.date.startsWith(manual.month),
             )
-            .reduce((s, p) => s + p.amount, 0),
+            .reduce((s, p) => s + spendingAmount(p), 0),
       });
   }
   return [...groups.values()];
@@ -226,5 +245,7 @@ export function paymentToReview(payment: Payment, data: Data): ReviewRow {
       data.categories.find((c) => c.id === payment.categoryId)?.name ?? "Other",
     allowDuplicate: false,
     note: "",
+    ...(payment.refund ? { refund: true as const } : {}),
+    ...(payment.sourceKey ? { sourceKey: payment.sourceKey } : {}),
   };
 }

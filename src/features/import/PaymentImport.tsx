@@ -629,8 +629,8 @@ export default function PaymentImport({ data, busy, onClose, onSave }: Props) {
                           setChoices({ ...choices, [c.key]: "use-payments" })
                         }
                       />
-                      Replace the manual total with all recorded outgoing
-                      payments ({euro(c.paymentAmount, 2)}). This may cover only
+                      Replace the manual total with all recorded expenses minus
+                      refunds ({euro(c.paymentAmount, 2)}). This may cover only
                       part of the month.
                     </label>
                   </fieldset>

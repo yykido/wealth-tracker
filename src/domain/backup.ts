@@ -7,7 +7,7 @@ import {
 } from "./model";
 export type Backup = {
   app: "wealth-tracker";
-  schemaVersion: 2;
+  schemaVersion: 3;
   exportedAt: string;
   data: Data;
 };
@@ -86,7 +86,12 @@ export function validateData(value: unknown): Data {
         p.amount > 0 &&
         ["debit", "credit"].includes(p.direction) &&
         categories.has(p.categoryId) &&
-        (p.importBatchId === undefined || text(p.importBatchId, 100)),
+        (p.importBatchId === undefined || text(p.importBatchId, 100)) &&
+        (p.refund === undefined ||
+          (p.refund === true && p.direction === "credit")) &&
+        (p.sourceKey === undefined ||
+          (typeof p.sourceKey === "string" &&
+            /^[a-f0-9]{64}$/.test(p.sourceKey))),
       "Invalid payment or missing category.",
     );
   }
@@ -112,6 +117,11 @@ export function validateData(value: unknown): Data {
           f.kind,
         ),
       "Invalid cash flow.",
+    );
+    assert(
+      f.sourceKey === undefined ||
+        (typeof f.sourceKey === "string" && /^[a-f0-9]{64}$/.test(f.sourceKey)),
+      "Invalid cash flow source key.",
     );
     if (f.kind.startsWith("transfer-")) {
       assert(text(f.pairId, 100), "A transfer needs a pair ID.");
@@ -182,6 +192,8 @@ export function validateData(value: unknown): Data {
         direction,
         categoryId,
         importBatchId,
+        refund,
+        sourceKey,
       }) => ({
         id,
         date,
@@ -190,6 +202,8 @@ export function validateData(value: unknown): Data {
         direction,
         categoryId,
         ...(importBatchId ? { importBatchId } : {}),
+        ...(refund ? { refund } : {}),
+        ...(sourceKey ? { sourceKey } : {}),
       }),
     ),
     assetSnapshots: data.assetSnapshots.map(
@@ -202,13 +216,14 @@ export function validateData(value: unknown): Data {
       }),
     ),
     cashFlows: data.cashFlows.map(
-      ({ id, accountId, date, amount, kind, pairId }) => ({
+      ({ id, accountId, date, amount, kind, pairId, sourceKey }) => ({
         id,
         accountId,
         date,
         amount,
         kind,
         ...(pairId ? { pairId } : {}),
+        ...(sourceKey ? { sourceKey } : {}),
       }),
     ),
     scenarios: data.scenarios.map(
@@ -230,7 +245,7 @@ export const makeBackup = (
   exportedAt = new Date().toISOString(),
 ): Backup => ({
   app: "wealth-tracker",
-  schemaVersion: 2,
+  schemaVersion: 3,
   exportedAt,
   data: validateData(data),
 });
@@ -248,7 +263,7 @@ export function parseBackup(raw: string): Backup {
     "This is not a Wealth Tracker backup.",
   );
   assert(
-    b.schemaVersion === 1 || b.schemaVersion === 2,
+    b.schemaVersion === 1 || b.schemaVersion === 2 || b.schemaVersion === 3,
     "Unsupported backup version. Your current records have not been changed.",
   );
   assert(
@@ -262,7 +277,7 @@ export function parseBackup(raw: string): Backup {
   );
   return {
     app: "wealth-tracker",
-    schemaVersion: 2,
+    schemaVersion: 3,
     exportedAt: b.exportedAt,
     data: validateData(
       b.schemaVersion === 1 && object(b.data)
