@@ -150,10 +150,10 @@ export default function CsvImport({
         <details className="csv-source-controls" open={!rows.length}>
           <summary>Backup & CSV files</summary>
           <section className="csv-step">
-            <h3>1. Back up your current data</h3>
+            <h3>1. Back up your current data (optional)</h3>
             <p className="small muted">
-              Download a recovery copy before importing. Keep it somewhere
-              private.
+              You can download a recovery copy before importing, or continue
+              directly to choosing CSV files. Keep backups somewhere private.
             </p>
             <button
               className="btn secondary"
@@ -161,7 +161,7 @@ export default function CsvImport({
               onClick={backup}
             >
               <Download size={16} />
-              Export backup before import
+              Download backup (optional)
             </button>
             {backedUp && (
               <p className="small" role="status">
@@ -183,7 +183,7 @@ export default function CsvImport({
                 type="file"
                 accept=".csv,text/csv"
                 multiple
-                disabled={!backedUp || locked}
+                disabled={locked}
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []);
                   e.target.value = "";
@@ -447,7 +447,7 @@ export default function CsvImport({
           </button>
           <button
             className="btn"
-            disabled={locked || !backedUp || !selected.length || !!problem}
+            disabled={locked || !selected.length || !!problem}
             onClick={() => void save()}
           >
             Import {selected.length} selected{" "}

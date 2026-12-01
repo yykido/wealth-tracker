@@ -22,15 +22,6 @@ const broker = file(
 async function openCsv(page) {
   await page.getByRole("button", { name: "Import CSV", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Import CSV", exact: true });
-  await expect(dialog.getByLabel("CSV files", { exact: true })).toBeDisabled();
-  const download = page.waitForEvent("download");
-  await dialog
-    .getByRole("button", { name: "Export backup before import" })
-    .click();
-  const backup = JSON.parse(
-    await readFile(await (await download).path(), "utf8"),
-  );
-  expect(backup.app).toBe("wealth-tracker");
   await expect(dialog.getByLabel("CSV files", { exact: true })).toBeEnabled();
   return dialog;
 }
@@ -60,6 +51,8 @@ test("CSV preview stays local, nets refunds, preserves existing data and blocks 
     .getByRole("button", { name: "Import 1 selected payment", exact: true })
     .click();
   dialog = await openCsv(page);
+  const downloads = [];
+  page.on("download", (download) => downloads.push(download));
   let writes = 0;
   const track = (request) => {
     if (request.method() === "PUT" && request.url().endsWith("/api/household"))
@@ -113,6 +106,7 @@ test("CSV preview stays local, nets refunds, preserves existing data and blocks 
     .click();
   await expect(dialog).not.toBeVisible();
   expect(writes).toBe(1);
+  expect(downloads).toHaveLength(0);
   await expect(page.locator("#recorded-payments")).toContainText(
     "2 records this month",
   );
@@ -125,6 +119,7 @@ test("CSV preview stays local, nets refunds, preserves existing data and blocks 
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.reload();
   await nav(page, "Expenses").click();
+  await page.getByLabel("Expense month", { exact: true }).fill("2026-10");
   await expect(
     page.locator(".summary-band .metric-number").first(),
   ).toContainText("30,00");
@@ -193,4 +188,27 @@ test("CSV cancel and bad files leave shared data unchanged", async ({
   await expect(page.locator("#recorded-payments")).toContainText(
     "0 records this month",
   );
+});
+
+test("CSV backup remains available as an optional download", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Update balances" }),
+  ).toBeEnabled();
+  await nav(page, "Expenses").click();
+  const dialog = await openCsv(page);
+  const download = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Download backup (optional)", exact: true })
+    .click();
+  const backup = JSON.parse(
+    await readFile(await (await download).path(), "utf8"),
+  );
+  expect(backup.app).toBe("wealth-tracker");
+  await expect(dialog.getByRole("status")).toContainText(
+    "Backup download started",
+  );
+  await expect(dialog.getByLabel("CSV files", { exact: true })).toBeEnabled();
 });
