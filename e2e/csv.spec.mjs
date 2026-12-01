@@ -84,9 +84,9 @@ test("CSV preview stays local, nets refunds, preserves existing data and blocks 
   });
   await page.setViewportSize({ width: 390, height: 844 });
   // The page and modal fit; the wide review table has its own scroll area.
-  expect(
-    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
-  ).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    .toBe(true);
   expect(
     await dialog.evaluate((node) => {
       const rect = node.getBoundingClientRect();

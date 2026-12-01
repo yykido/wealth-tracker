@@ -222,14 +222,20 @@ function ChartTip({ active, payload, label }: any) {
 function TrendChart({
   data,
   height = 250,
+  spending = false,
 }: {
   data: ReturnType<typeof assetHistory>;
   height?: number;
+  spending?: boolean;
 }) {
   return (
     <div
       role="img"
-      aria-label="Recorded total asset values over time"
+      aria-label={
+        spending
+          ? "Monthly expense totals over time"
+          : "Recorded total asset values over time"
+      }
       style={{ height }}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -238,7 +244,13 @@ function TrendChart({
           margin={{ top: 15, right: 12, bottom: 0, left: 4 }}
         >
           <defs>
-            <linearGradient id="assetFill" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient
+              id={spending ? "expenseFill" : "assetFill"}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
               <stop offset="0%" stopColor="#b4ce8a" stopOpacity={0.35} />
               <stop offset="100%" stopColor="#b4ce8a" stopOpacity={0} />
             </linearGradient>
@@ -249,7 +261,7 @@ function TrendChart({
             tickFormatter={(v) =>
               new Date(v + "T12:00:00").toLocaleDateString("en-GB", {
                 month: "short",
-                day: "numeric",
+                ...(spending ? { year: "numeric" } : { day: "numeric" }),
               })
             }
             axisLine={false}
@@ -263,12 +275,12 @@ function TrendChart({
           <Area
             isAnimationActive={false}
             dataKey="value"
-            name="Recorded assets"
+            name={spending ? "Monthly expenses" : "Recorded assets"}
             type="linear"
             stroke="#7c9a56"
             strokeWidth={2.5}
-            fill="url(#assetFill)"
-            dot={data.length < 3}
+            fill={spending ? "url(#expenseFill)" : "url(#assetFill)"}
+            dot={spending ? { r: 4 } : data.length < 3}
             activeDot={{ r: 5, fill: "#171717" }}
           />
         </AreaChart>
@@ -425,6 +437,23 @@ export default function App() {
     investments = total - cash;
   const expenses = monthlySpending(data, month),
     expenseTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const spendingHistory = [
+    ...new Set([
+      ...data.monthlyExpenses.map((e) => e.month),
+      ...data.payments
+        .filter((p) => p.direction === "debit" || p.refund)
+        .map((p) => p.date.slice(0, 7)),
+    ]),
+  ]
+    .sort()
+    .map((recordedMonth) => ({
+      date: `${recordedMonth}-01`,
+      value:
+        monthlySpending(data, recordedMonth).reduce(
+          (sum, e) => sum + e.amount,
+          0,
+        ) / 100,
+    }));
   const history = assetHistory(data);
   const filteredHistory = history.filter(
     (p) =>
@@ -1197,6 +1226,25 @@ export default function App() {
                     </p>
                   </div>
                 </div>
+                <section className="panel">
+                  <div className="section-top">
+                    <div>
+                      <h2>Monthly expense trend</h2>
+                      <p className="muted small">
+                        Total spending for each recorded month, including
+                        refunds. Manual category totals take priority.
+                      </p>
+                    </div>
+                  </div>
+                  {spendingHistory.length ? (
+                    <TrendChart data={spendingHistory} spending />
+                  ) : (
+                    <p className="muted">
+                      Add monthly costs or import transactions to see your
+                      spending over time.
+                    </p>
+                  )}
+                </section>
                 <section className="panel">
                   {expenses.length ? (
                     <div className="table-wrap">
